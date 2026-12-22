@@ -35,6 +35,7 @@ local function castRay(rayAngle)
   local rayX = player.x + player.w / 2
   local rayY = player.y + player.h / 2
   local step = 1
+  local hitSide = "x"
 
   local stepX = math.cos(rayAngle) * step
   local stepY = math.sin(rayAngle) * step
@@ -45,6 +46,7 @@ local function castRay(rayAngle)
     local row = math.floor(rayY / tileSize) + 1
 
     if row < 1 or row > #map or col < 1 or col > #map[1] or map[row][col] == 1 then
+      hitSide = "x"
       break
     end
 
@@ -53,11 +55,12 @@ local function castRay(rayAngle)
     row = math.floor(rayY / tileSize) + 1
 
     if row < 1 or row > #map or col < 1 or col > #map[1] or map[row][col] == 1 then
+      hitSide = "y"
       break
     end
 
   end
-  return rayX, rayY
+  return rayX, rayY, hitSide
 end
 
 function love.load()
@@ -81,20 +84,38 @@ function love.draw()
   local py = player.y + player.h / 2
   local stripWidth = 800 / numRays
 
+  --floor and ceiling
+  love.graphics.setColor(0.05, 0.05, 0.08)
+  love.graphics.rectangle("fill", 0, 0, 800, 300)
+
+  love.graphics.setColor(0.15, 0.15, 0.18)
+  love.graphics.rectangle("fill", 0, 300, 800, 300)
+
   for i = 0, numRays - 1 do
     local rayAngle = (player.angle - fov / 2) + (i / (numRays - 1)) * fov
     local hitX, hitY = castRay(rayAngle)
 
-    local dist = math.sqrt((hitX - px) ^ 2 + (hitY - py) ^ 2)
+    local rawDist = math.sqrt((hitX - px) ^ 2 + (hitY - py) ^ 2)
+    local dist = rawDist * math.cos(rayAngle - player.angle)
 
     if dist < 1 then
       dist = 1
     end
 
+    --sade walls
+    local shade = 1 - (dist / 520)
+    if shade < 0.1 then
+      shade = 0.1
+    end
+
+    if hitSide == "y" then
+      shade = shade * 0.75
+    end
+
     local wallHeight = (tileSize * 500) / dist
     local wallTop = 300 - (wallHeight / 2)
 
-    love.graphics.setColor(1, 1, 1)
+    love.graphics.setColor(shade, shade, shade)
     love.graphics.rectangle("fill", i * stripWidth, wallTop, stripWidth + 1, wallHeight)
 
   end
