@@ -1,10 +1,10 @@
 local map = {
   {1, 1, 1, 1, 1, 1, 1, 1},
+  {1, 0, 1, 0, 0, 1, 0, 1},
+  {1, 0, 1, 0, 0, 1, 0, 1},
   {1, 0, 0, 0, 0, 0, 0, 1},
-  {1, 0, 0, 0, 0, 0, 0, 1},
-  {1, 0, 0, 0, 0, 0, 0, 1},
-  {1, 0, 0, 0, 0, 0, 0, 1},
-  {1, 0, 0, 0, 0, 0, 0, 1},
+  {1, 0, 1, 0, 0, 1, 0, 1},
+  {1, 0, 0, 1, 1, 0, 0, 1},
   {1, 0, 0, 0, 0, 0, 0, 1},
   {1, 1, 1, 1, 1, 1, 1, 1},
 }
@@ -27,6 +27,29 @@ local function hitsWall(box)
     end
   end
   return false
+end
+
+local function castRay(rayAngle)
+  local rayX = player.x + player.w / 2
+  local rayY = player.y + player.h / 2
+  local step = 1
+
+  while true do
+    rayX = rayX + math.cos(rayAngle) * step
+    rayY = rayY + math.sin(rayAngle) * step
+
+    local col = math.floor(rayX / tileSize) + 1
+    local row = math.floor(rayY / tileSize) + 1
+
+    if row < 1 or row > #map or col < 1 or col > #map[1] then
+      break
+    end
+
+    if map[row][col] == 1 then
+      break
+    end
+  end
+  return rayX, rayY
 end
 
 function love.load()
@@ -64,8 +87,10 @@ function love.draw()
 
   local px = player.x + player.w / 2
   local py = player.y + player.h / 2
-  love.graphics.line(px, py, px + math.cos(player.angle) * 24, py + math.sin(player.angle) * 24)
+  local hitX, hitY = castRay(player.angle)
 
+  love.graphics.setColor(1, 0, 0)
+  love.graphics.line(px, py, hitX, hitY)
 end
 
 function love.update(dt)
