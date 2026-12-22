@@ -10,6 +10,8 @@ local map = {
 }
 local walls = {}
 local player = {x = 96, y = 96, w = 16, h = 16, angle = 0, speed = 150, turnSpeed = 2.5}
+local fov = math.rad(60)
+local numRays = 60
 
 local tileSize = 64
 
@@ -77,7 +79,7 @@ function love.draw()
       --1 is wall 0 is floor/air
       if map[row][col] == 1 then
         love.graphics.setColor(1, 1, 1)
-        love.graphics.rectangle("fill", x, y, tileSize -1, tileSize - 1)
+        love.graphics.rectangle("fill", x, y, tileSize - 1, tileSize - 1)
       end
     end
   end
@@ -87,10 +89,15 @@ function love.draw()
 
   local px = player.x + player.w / 2
   local py = player.y + player.h / 2
-  local hitX, hitY = castRay(player.angle)
 
-  love.graphics.setColor(1, 0, 0)
-  love.graphics.line(px, py, hitX, hitY)
+  for i = 0, numRays - 1 do
+    local rayAngle = (player.angle - fov / 2) + (i / (numRays - 1)) * fov
+    local hitX, hitY = castRay(rayAngle)
+
+    love.graphics.setColor(1, 0, 0)
+    love.graphics.line(px, py, hitX, hitY)
+  end
+  love.graphics.setColor(1, 1, 1)
 end
 
 function love.update(dt)
