@@ -11,7 +11,7 @@ local map = {
 local walls = {}
 local player = {x = 96, y = 96, w = 16, h = 16, angle = 90, speed = 150, turnSpeed = 1.5}
 local fov = math.rad(60)
-local numRays = 200
+local numRays = 800
 local showMiniMap = false
 
 local tileSize = 64
@@ -48,6 +48,13 @@ local function castRay(rayAngle)
 
     if row < 1 or row > #map or col < 1 or col > #map[1] or map[row][col] == 1 then
       hitSide = "x"
+
+      while row >= 1 and row <= #map and col >= 1 and col <= #map[1] and map[row][col] == 1 do
+        rayX = rayX - stepX * 0.1
+        rayY = rayY - stepY * 0.1
+        col = math.floor(rayX / tileSize) + 1
+        row = math.floor(rayY / tileSize) + 1
+      end
       break
     end
 
@@ -57,6 +64,13 @@ local function castRay(rayAngle)
 
     if row < 1 or row > #map or col < 1 or col > #map[1] or map[row][col] == 1 then
       hitSide = "y"
+
+      while row >= 1 and row <= #map and col >= 1 and col <= #map[1] and map[row][col] == 1 do
+        rayX = rayX - stepX * 0.1
+        rayY = rayY - stepY * 0.1
+        col = math.floor(rayX / tileSize) + 1
+        row = math.floor(rayY / tileSize) + 1
+      end
       break
     end
 
