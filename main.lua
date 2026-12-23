@@ -12,6 +12,7 @@ local walls = {}
 local player = {x = 96, y = 96, w = 16, h = 16, angle = 90, speed = 150, turnSpeed = 1.5}
 local fov = math.rad(60)
 local numRays = 200
+local showMiniMap = false
 
 local tileSize = 64
 
@@ -61,6 +62,12 @@ local function castRay(rayAngle)
 
   end
   return rayX, rayY, hitSide
+end
+
+function love.keypressed(key, scancode, isrepeat)
+  if key == "m" then
+    showMinimap = not showMinimap
+  end
 end
 
 function love.load()
@@ -118,6 +125,30 @@ function love.draw()
     love.graphics.setColor(shade, shade, shade)
     love.graphics.rectangle("fill", i * stripWidth, wallTop, stripWidth + 1, wallHeight)
 
+  end
+
+  if showMinimap == true then
+    local miniScale =  0.25
+    local miniTile = tileSize * miniScale
+
+    --mini map bg
+    love.graphics.setColor(0, 0, 0, 0.7)
+    love.graphics.rectangle("fill", 10, 10, #map[1] * miniTile + 8, #map * miniTile + 8)
+
+    --mini map walls
+    for row = 1, #map do
+      for col = 1, #map[row] do
+        if map[row][col] == 1 then
+          love.graphics.setColor(1, 1, 1)
+          love.graphics.rectangle("fill", 14 + (col - 1) * miniTile, 14 + (row - 1) * miniTile, miniTile - 1, miniTile - 1)
+        end
+      end
+    end
+    --mini map player
+    local mx = 14 + (player.x + player.w / 2) * miniScale
+    local my = 14 + (player.y + player.h / 2) * miniScale
+    love.graphics.setColor(1, 0, 0)
+    love.graphics.circle("fill", mx, my, 3)
   end
 end
 
