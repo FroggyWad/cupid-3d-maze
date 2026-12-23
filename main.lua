@@ -13,6 +13,8 @@ local player = {x = 96, y = 96, w = 16, h = 16, angle = 90, speed = 150, turnSpe
 local fov = math.rad(60)
 local numRays = 800
 local showMiniMap = false
+local wallImg
+local wallQuads = {}
 
 local tileSize = 64
 
@@ -92,7 +94,16 @@ local function castRay(rayAngle)
     perpDist = (sideDistY - deltaDistY) * tileSize
   end
 
-  return perpDist, hitSide
+  --calcs hit pos on wall
+  local wallX
+  if hitSide == "x" then
+    wallX = posY + (perpDist / tileSize) * rayDirY
+  else
+    wallX = posX + (perpDist / tileSize) * rayDirX
+  end
+  wallX = wallX - math.floor(wallX)
+
+  return perpDist, hitSide, wallX
 end
 
 function love.keypressed(key, scancode, isrepeat)
@@ -102,6 +113,13 @@ function love.keypressed(key, scancode, isrepeat)
 end
 
 function love.load()
+  love.graphics.setDefaultFilter("nearest", "nearest")
+  wallImg = love.graphics.newImage("sprites/wall.png")
+
+  for x = 0, 63 do
+    wallQuads[x] = love.graphics.newQuad(x, 0, 1, 64, 64, 64)
+  end
+
   for row = 1, #map do
     for col = 1, #map[row] do
       if map[row][col] == 1 then
@@ -123,31 +141,38 @@ function love.draw()
   local stripWidth = 800 / numRays
 
   --floor and ceiling
-  love.graphics.setColor(0.05, 0.05, 0.08)
+  love.graphics.setColor(0.2, 0.2, 0.2)
   love.graphics.rectangle("fill", 0, 0, 800, 300)
 
-  love.graphics.setColor(0.15, 0.15, 0.18)
+  love.graphics.setColor(0.5, 0.5, 0.5)
   love.graphics.rectangle("fill", 0, 300, 800, 300)
 
   for i = 0, numRays - 1 do
     local rayAngle = (player.angle - fov / 2) + (i / (numRays - 1)) * fov
-    local dist, hitSide = castRay(rayAngle)
+    local dist, hitSide, wallX = castRay(rayAngle)
 
     if dist < 1 then
       dist = 1
     end
 
     --sade walls
-    local shade = 1 - (dist / 520)
-    if shade < 0.1 then
-      shade = 0.1
-    end
+    local shade = 1 - (dist / 900)
+      if shade > 1 then
+        shade = 1
+      end
+      if shade < 0.35 then
+        shade = 0.35
+      end
 
     local wallHeight = (tileSize * 500) / dist
     local wallTop = 300 - (wallHeight / 2)
 
+    local texX = math.floor(wallX * 64)
+    if texX < 0 then texX = 0 end
+    if texX > 63 then texX = 63 end
+
     love.graphics.setColor(shade, shade, shade)
-    love.graphics.rectangle("fill", i * stripWidth, wallTop, stripWidth, wallHeight)
+    love.graphics.draw(wallImg, wallQuads[texX], i * stripWidth, wallTop, 0, stripWidth, wallHeight / 64)
 
   end
 

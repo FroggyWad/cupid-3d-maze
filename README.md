@@ -1,6 +1,6 @@
 # Untitled FPS Game
 
-[![Untitled FPS Game](https://cupid.hackclub.com/api/games/gp5gangqrv/thumbnail.png?v=555dcdb20a75)](https://cupid.hackclub.com/play/gp5gangqrv)
+[![Untitled FPS Game](https://cupid.hackclub.com/api/games/gp5gangqrv/thumbnail.png?v=256588c1f377)](https://cupid.hackclub.com/play/gp5gangqrv)
 
 Controls -
 WASD or Arrow keys
