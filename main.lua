@@ -13,14 +13,20 @@ local player = {x = 96, y = 96, w = 16, h = 16, angle = 90, speed = 150, turnSpe
 local fov = math.rad(60)
 local numRays = 800
 local showMiniMap = false
+
 local wallImg
 local wallQuads = {}
+
+local floorImg
+local floorPixels = {}
+local floorBatch
+local floorStep = 2
 
 local tileSize = 64
 
 local function collides(a , b)
   return a.x < b.x + b.w and
-  a.x + a.w > b.x and
+    a.x + a.w > b.x and
   a.y < b.y + b.h and
   a.y + a.h > b.y
 end
@@ -113,8 +119,18 @@ function love.keypressed(key, scancode, isrepeat)
 end
 
 function love.load()
-  love.graphics.setDefaultFilter("nearest", "nearest")
-  wallImg = love.graphics.newImage("sprites/wall.png")
+  love.graphics.setDefaultFilter("linear", "linear")
+  wallImg = love.graphics.newImage("sprites/wallpaper.png")
+  floorImg = love.graphics.newImage("sprites/floor.png")
+  floorBatch = love.graphics.newSpriteBatch(floorImg, 12000)
+
+  for ty = 0, 63 do
+    floorPixels[ty] = {}
+    for tx = 0, 63 do
+      floorPixels[ty][tx] = love.graphics.newQuad(tx, ty, 1, 1, 64, 64)
+    end
+  end
+
 
   for x = 0, 63 do
     wallQuads[x] = love.graphics.newQuad(x, 0, 1, 64, 64, 64)
@@ -139,16 +155,21 @@ function love.draw()
   local px = player.x + player.w / 2
   local py = player.y + player.h / 2
   local stripWidth = 800 / numRays
+  local wallBottom = {}
 
-  --floor and ceiling
-  love.graphics.setColor(0.2, 0.2, 0.2)
+  local dirX = math.cos(player.angle)
+  local dirY = math.sin(player.angle)
+  local planeScale = math.tan(fov / 2)
+  local planeX = -dirY * planeScale
+  local planeY = dirX * planeScale
+
+  --ceiling
+  love.graphics.setColor(0.14, 0.11, 0.10)
   love.graphics.rectangle("fill", 0, 0, 800, 300)
 
-  love.graphics.setColor(0.5, 0.5, 0.5)
-  love.graphics.rectangle("fill", 0, 300, 800, 300)
-
   for i = 0, numRays - 1 do
-    local rayAngle = (player.angle - fov / 2) + (i / (numRays - 1)) * fov
+    local cameraX = 2 * (i / (numRays - 1)) - 1
+    local rayAngle = math.atan2(dirY + planeY * cameraX, dirX + planeX * cameraX)
     local dist, hitSide, wallX = castRay(rayAngle)
 
     if dist < 1 then
@@ -156,25 +177,71 @@ function love.draw()
     end
 
     --sade walls
-    local shade = 1 - (dist / 900)
-      if shade > 1 then
-        shade = 1
-      end
-      if shade < 0.35 then
-        shade = 0.35
-      end
+    local shade = 1.15 - (dist / 850)
+    if shade > 1 then
+      shade = 1
+    end
+    if shade < 0.28 then
+      shade = 0.28
+    end
+
+    if hitSide == "y" then
+      shade = shade * 0.85
+    end
 
     local wallHeight = (tileSize * 500) / dist
     local wallTop = 300 - (wallHeight / 2)
+    wallBottom[i] = wallTop + wallHeight
 
     local texX = math.floor(wallX * 64)
     if texX < 0 then texX = 0 end
     if texX > 63 then texX = 63 end
 
-    love.graphics.setColor(shade, shade, shade)
-    love.graphics.draw(wallImg, wallQuads[texX], i * stripWidth, wallTop, 0, stripWidth, wallHeight / 64)
-
+    love.graphics.setColor(shade, shade * 0.94, shade * 0.86)
+    love.graphics.draw(wallImg, wallQuads[texX], i * stripWidth, wallTop, 0, stripWidth, (wallHeight + 2) / 64)
   end
+  --floor
+  floorBatch:clear()
+  local floor = math.floor
+
+  local rayDirX0 = dirX - planeX
+  local rayDirY0 = dirY - planeY
+  local rayDirX1 = dirX + planeX
+  local rayDirY1 = dirY + planeY
+
+  local posX = (player.x + player.w / 2) / tileSize
+  local posY = (player.y + player.h / 2) / tileSize
+  local cols = 800 / floorStep
+
+  for y = 302, 598, floorStep do
+    local rowDist = (250 * tileSize) / (y - 300)
+    local distTiles = rowDist / tileSize
+
+    local floorStepX = (rowDist / tileSize) * (rayDirX1 - rayDirX0) / (800 / floorStep)
+    local floorStepY = (rowDist / tileSize) * (rayDirY1 - rayDirY0) / (800 / floorStep)
+
+    local floorX = posX + (rowDist / tileSize) * rayDirX0
+    local floorY = posY + (rowDist / tileSize) * rayDirY0
+
+    local shade = 1.15 - (rowDist / 850)
+    if shade > 1 then shade = 1 end
+    if shade < 0.25 then shade = 0.25 end
+    floorBatch:setColor(shade, shade * 0.94, shade * 0.86)
+
+    for x = 0, 796, floorStep do
+      if y >= (wallBottom[x] or 300) then
+        local tx = floor((floorX % 1) * 64)
+        local ty = floor((floorY % 1) * 64)
+        floorBatch:add(floorPixels[ty][tx], x, y, 0, floorStep, floorStep)
+      end
+
+      floorX = floorX + floorStepX
+      floorY = floorY + floorStepY
+    end
+  end
+
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(floorBatch)
 
   if showMinimap == true then
     local miniScale =  0.25
