@@ -9,7 +9,7 @@ local map = {
   {1, 1, 1, 1, 1, 1, 1, 1},
 }
 local walls = {}
-local player = {x = 96, y = 96, w = 16, h = 16, angle = 90, speed = 150, turnSpeed = 1.5}
+local player = {x = 96, y = 96, w = 16, h = 16, angle = 90, speed = 150, turnSpeed = 2.5}
 local fov = math.rad(60)
 local numRays = 800
 local showMiniMap = false
@@ -33,49 +33,66 @@ local function hitsWall(box)
 end
 
 local function castRay(rayAngle)
-  local rayX = player.x + player.w / 2
-  local rayY = player.y + player.h / 2
-  local step = 1
-  local hitSide = "x"
+  local posX = (player.x + player.w / 2) / tileSize
+  local posY = (player.y + player.h / 2) / tileSize
 
-  local stepX = math.cos(rayAngle) * step
-  local stepY = math.sin(rayAngle) * step
+  local rayDirX = math.cos(rayAngle)
+  local rayDirY = math.sin(rayAngle)
 
-  while true do
-    rayX = rayX + stepX
-    local col = math.floor(rayX / tileSize) + 1
-    local row = math.floor(rayY / tileSize) + 1
+  --current square
+  local mapX = math.floor(posX) + 1
+  local mapY = math.floor(posY) + 1 --its 10:22pm and im doing this, help me
 
-    if row < 1 or row > #map or col < 1 or col > #map[1] or map[row][col] == 1 then
-      hitSide = "x"
+  --distance ray travels
+  local deltaDistX = (rayDirX == 0) and 1e30 or math.abs(1 / rayDirX)--remeber future self that 1e30 is just a really high number
+  local deltaDistY = (rayDirY == 0) and 1e30 or math.abs(1 / rayDirY)
 
-      while row >= 1 and row <= #map and col >= 1 and col <= #map[1] and map[row][col] == 1 do
-        rayX = rayX - stepX * 0.1
-        rayY = rayY - stepY * 0.1
-        col = math.floor(rayX / tileSize) + 1
-        row = math.floor(rayY / tileSize) + 1
-      end
-      break
-    end
+  local stepX, sideDistX
+  local stepY, sideDistY
 
-    rayY = rayY + stepY
-    col = math.floor(rayX / tileSize) + 1
-    row = math.floor(rayY / tileSize) + 1
-
-    if row < 1 or row > #map or col < 1 or col > #map[1] or map[row][col] == 1 then
-      hitSide = "y"
-
-      while row >= 1 and row <= #map and col >= 1 and col <= #map[1] and map[row][col] == 1 do
-        rayX = rayX - stepX * 0.1
-        rayY = rayY - stepY * 0.1
-        col = math.floor(rayX / tileSize) + 1
-        row = math.floor(rayY / tileSize) + 1
-      end
-      break
-    end
-
+  if rayDirX < 0 then
+    stepX = -1
+    sideDistX = (posX - math.floor(posX)) * deltaDistX
+  else
+    stepX = 1
+    sideDistX = (math.floor(posX) + 1.0 - posX) * deltaDistX
   end
-  return rayX, rayY, hitSide
+
+  if rayDirY < 0 then
+    stepY = -1
+    sideDistY = (posY - math.floor(posY)) * deltaDistY
+  else
+    stepY = 1
+    sideDistY = (math.floor(posY) + 1.0 - posY) * deltaDistY
+  end
+
+  local hitSide = "x"
+  --go from grid line to grid line until wall
+  while true do
+    if sideDistX < sideDistY then
+      sideDistX = sideDistX + deltaDistX
+      mapX = mapX + stepX
+      hitSide = "x"
+    else
+      sideDistY = sideDistY + deltaDistY
+      mapY = mapY + stepY
+      hitSide = "y"
+    end
+
+    if mapY < 1 or mapY > #map or mapX < 1 or mapX > #map[1] or map[mapY][mapX] == 1 then
+      break
+    end
+  end
+
+  -- exact perp dist
+  local perpDist
+  if hitSide == "x" then
+    perpDist = (sideDistX - deltaDistX) * tileSize
+  else
+    perpDist = (sideDistY - deltaDistY) * tileSize
+  end
+
+  return perpDist, hitSide
 end
 
 function love.keypressed(key, scancode, isrepeat)
@@ -114,10 +131,7 @@ function love.draw()
 
   for i = 0, numRays - 1 do
     local rayAngle = (player.angle - fov / 2) + (i / (numRays - 1)) * fov
-    local hitX, hitY = castRay(rayAngle)
-
-    local rawDist = math.sqrt((hitX - px) ^ 2 + (hitY - py) ^ 2)
-    local dist = rawDist * math.cos(rayAngle - player.angle)
+    local dist, hitSide = castRay(rayAngle)
 
     if dist < 1 then
       dist = 1
@@ -129,15 +143,11 @@ function love.draw()
       shade = 0.1
     end
 
-    if hitSide == "y" then
-      shade = shade * 0.75
-    end
-
     local wallHeight = (tileSize * 500) / dist
     local wallTop = 300 - (wallHeight / 2)
 
     love.graphics.setColor(shade, shade, shade)
-    love.graphics.rectangle("fill", i * stripWidth, wallTop, stripWidth + 1, wallHeight)
+    love.graphics.rectangle("fill", i * stripWidth, wallTop, stripWidth, wallHeight)
 
   end
 
