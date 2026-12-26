@@ -1,5 +1,7 @@
 --guns
 local pistol = require("gun scripts.pistol")
+local bullet = require("gun scripts.bullets")
+local zBuffer = {}
 
 local map = {
   {1, 1, 1, 1, 1, 1, 1, 1},
@@ -26,6 +28,8 @@ local floorBatch
 local floorStep = 2
 
 local tileSize = 64
+
+local crossHair
 
 local function collides(a , b)
   return a.x < b.x + b.w and
@@ -119,12 +123,21 @@ function love.keypressed(key, scancode, isrepeat)
   if key == "m" then
     showMinimap = not showMinimap
   end
+
+  if key == "x" or key == "k" then
+    local px = player.x + player.w / 2
+    local py = player.y + player.h / 2
+    pistol.shoot(px, py, player.angle, bullet)
+  end
 end
 
 function love.load()
   pistol.load()
+  bullet.load()
   love.graphics.setDefaultFilter("nearest", "nearest")
   wallImg = love.graphics.newImage("sprites/wallpaper.png")
+
+  crossHair = love.graphics.newImage("sprites/crosshair.png")
 
   for ty = 0, 63 do
     floorPixels[ty] = {}
@@ -184,6 +197,8 @@ function love.draw()
       dist = 1
     end
 
+    zBuffer[i] = dist
+
 
     local wallHeight = (tileSize * 500) / dist
     local wallTop = 300 - (wallHeight / 2)
@@ -212,6 +227,11 @@ function love.draw()
     love.graphics.rectangle("fill", i * stripWidth, wallTop, stripWidth + 0.5, 1.5)
     love.graphics.rectangle("fill", i * stripWidth, wallBottom - 1.5, stripWidth + 0.5, 1.5)
   end
+
+  bullet.draw(px, py, dirX, dirY, planeX, planeY, tileSize, zBuffer)
+
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(crossHair, 400 - crossHair:getWidth() / 2, 300 - crossHair:getHeight() / 2, 0)
 
   pistol.draw()
 
@@ -295,5 +315,7 @@ function love.update(dt)
 
   local isMoving = (move ~= 0 or strafe ~= 0)
   pistol.update(dt, isMoving)
+
+  bullet.update(dt, hitsWall)
 end
 
