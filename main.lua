@@ -1,3 +1,6 @@
+--guns
+local pistol = require("gun scripts.pistol")
+
 local map = {
   {1, 1, 1, 1, 1, 1, 1, 1},
   {1, 0, 1, 0, 0, 1, 0, 1},
@@ -119,10 +122,9 @@ function love.keypressed(key, scancode, isrepeat)
 end
 
 function love.load()
-  love.graphics.setDefaultFilter("linear", "linear")
+  pistol.load()
+  love.graphics.setDefaultFilter("nearest", "nearest")
   wallImg = love.graphics.newImage("sprites/wallpaper.png")
-  floorImg = love.graphics.newImage("sprites/floor.png")
-  floorBatch = love.graphics.newSpriteBatch(floorImg, 60000)
 
   for ty = 0, 63 do
     floorPixels[ty] = {}
@@ -211,6 +213,8 @@ function love.draw()
     love.graphics.rectangle("fill", i * stripWidth, wallBottom - 1.5, stripWidth + 0.5, 1.5)
   end
 
+  pistol.draw()
+
   if showMinimap == true then
     local miniScale =  0.25
     local miniTile = tileSize * miniScale
@@ -288,5 +292,8 @@ function love.update(dt)
   if not hitsWall({x = player.x, y = player.y + dy, w = player.w, h = player.h}) then
     player.y = player.y + dy
   end
+
+  local isMoving = (move ~= 0 or strafe ~= 0)
+  pistol.update(dt, isMoving)
 end
 
