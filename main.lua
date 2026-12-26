@@ -190,7 +190,7 @@ function love.draw()
     local isCorner = prevHitSide and (hitSide ~= prevHitSide or math.abs(dist - prevDist) > 20)
 
     if isCorner then
-      love.graphics.setColor(0.52, 0.54, 0.58)
+      love.graphics.setColor(0.54, 0.6, 0.7)
     elseif hitSide == "y" then
       love.graphics.setColor(0.78, 0.8, 0.83)
     else
@@ -206,7 +206,7 @@ function love.draw()
 
     love.graphics.draw(wallImg, wallQuads[texX], i * stripWidth, wallTop, 0, stripWidth, wallHeight / 64)
 
-    love.graphics.setColor(0.6, 0.6, 0.6)
+    love.graphics.setColor(0.55, 0.6, 0.7)
     love.graphics.rectangle("fill", i * stripWidth, wallTop, stripWidth + 0.5, 1.5)
     love.graphics.rectangle("fill", i * stripWidth, wallBottom - 1.5, stripWidth + 0.5, 1.5)
   end
@@ -237,35 +237,56 @@ function love.draw()
 end
 
 function love.update(dt)
---turn left and right
-  if love.keyboard.isDown("a", "left") then
-    player.angle = player.angle - player.turnSpeed * dt
-  end
-  if love.keyboard.isDown("d", "right") then
-    player.angle = player.angle + player.turnSpeed * dt
-  end
+  local move = 0
+  local strafe = 0
+  local isStrafing = love.keyboard.isDown("z", "j")
 
   --foward and sdrawkcab
-  local move = 0
   if love.keyboard.isDown("w", "up") then
-    move = player.speed * dt
+    move = move + 1
   end
   if love.keyboard.isDown("s", "down") then
-    move = -player.speed * dt
+    move = move - 1
   end
 
-  --actualy move foward and backward
-  if move ~= 0 then
-    local oldX = player.x
-    player.x = player.x + math.cos(player.angle) * move
-    if hitsWall(player) then
-      player.x = oldX
+  --strafing
+  if isStrafing then
+    if love.keyboard.isDown("a", "left") then
+      strafe = strafe - 1
     end
+    if love.keyboard.isDown("d", "right") then
+      strafe = strafe + 1
+    end
+  else
+    --normal turning
+    if love.keyboard.isDown("a", "left") then
+      player.angle = player.angle - player.turnSpeed * dt
+    end
+    if love.keyboard.isDown("d", "right") then
+      player.angle = player.angle + player.turnSpeed * dt
+    end
+  end
 
-    local oldY = player.y
-    player.y = player.y + math.sin(player.angle) * move
-    if hitsWall(player) then
-      player.y = oldY
-    end
+  local forwardX = math.cos(player.angle)
+  local forwardY = math.sin(player.angle)
+  local rightX = -forwardY
+  local rightY = forwardX
+
+  local dx = (forwardX * move + rightX * strafe) * player.speed * dt
+  local dy = (forwardY * move + rightY * strafe) * player.speed * dt
+
+  --normalize diagonal speed
+  if move ~= 0 and strafe ~= 0 then
+    dx = dx * 0.7071
+    dy = dy * 0.7071
+  end
+
+  --collisions
+  if not hitsWall({x = player.x + dx, y = player.y, w = player.w, h = player.h}) then
+    player.x = player.x + dx
+  end
+  if not hitsWall({x = player.x, y = player.y + dy, w = player.w, h = player.h}) then
+    player.y = player.y + dy
   end
 end
+
