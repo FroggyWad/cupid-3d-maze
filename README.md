@@ -1,7 +1,8 @@
-# Untitled FPS Game
+# SUPERHOT 93
 
-[![Untitled FPS Game](https://cupid.hackclub.com/api/games/gp5gangqrv/thumbnail.png?v=8e15131f5430)](https://cupid.hackclub.com/play/gp5gangqrv)
+[![SUPERHOT 93](https://cupid.hackclub.com/api/games/gp5gangqrv/thumbnail.png?v=23191bcce5fb)](https://cupid.hackclub.com/play/gp5gangqrv)
 
+Time moves when you move
 Controls -
 WASD or Arrow keys
 

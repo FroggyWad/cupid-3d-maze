@@ -155,7 +155,6 @@ function love.draw()
   local px = player.x + player.w / 2
   local py = player.y + player.h / 2
   local stripWidth = 800 / numRays
-  local wallBottom = {}
 
   local dirX = math.cos(player.angle)
   local dirY = math.sin(player.angle)
@@ -164,11 +163,14 @@ function love.draw()
   local planeY = dirX * planeScale
 
   --ceiling
-  love.graphics.setColor(0.18, 0.16, 0.17)
+  love.graphics.setColor(0.84, 0.85, 0.87)
   love.graphics.rectangle("fill", 0, 0, 800, 300)
   --floor
-  love.graphics.setColor(0.36, 0.24, 0.17)
+  love.graphics.setColor(0.96, 0.96, 0.97)
   love.graphics.rectangle("fill", 0, 300, 800, 300)
+
+  local prevHitSide = nil
+  local prevDist = nil
 
 
   for i = 0, numRays - 1 do
@@ -180,23 +182,33 @@ function love.draw()
       dist = 1
     end
 
-    --sade walls
-    local shade = 1
-
-    if hitSide == "y" then
-      shade = shade * 0.75
-    end
 
     local wallHeight = (tileSize * 500) / dist
     local wallTop = 300 - (wallHeight / 2)
-    wallBottom[i] = wallTop + wallHeight
+    local wallBottom = 300 + (wallHeight / 2)
+
+    local isCorner = prevHitSide and (hitSide ~= prevHitSide or math.abs(dist - prevDist) > 20)
+
+    if isCorner then
+      love.graphics.setColor(0.52, 0.54, 0.58)
+    elseif hitSide == "y" then
+      love.graphics.setColor(0.78, 0.8, 0.83)
+    else
+      love.graphics.setColor(0.89, 0.90, 0.92)
+    end
+
+    prevHitSide = hitSide
+    prevDist = dist
 
     local texX = math.floor(wallX * 64)
     if texX < 0 then texX = 0 end
     if texX > 63 then texX = 63 end
 
-    love.graphics.setColor(shade, shade * 0.94, shade * 0.86)
-    love.graphics.draw(wallImg, wallQuads[texX], i * stripWidth, wallTop, 0, stripWidth, (wallHeight + 2) / 64)
+    love.graphics.draw(wallImg, wallQuads[texX], i * stripWidth, wallTop, 0, stripWidth, wallHeight / 64)
+
+    love.graphics.setColor(0.6, 0.6, 0.6)
+    love.graphics.rectangle("fill", i * stripWidth, wallTop, stripWidth + 0.5, 1.5)
+    love.graphics.rectangle("fill", i * stripWidth, wallBottom - 1.5, stripWidth + 0.5, 1.5)
   end
 
   if showMinimap == true then
