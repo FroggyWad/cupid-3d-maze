@@ -1,13 +1,18 @@
-local pistol = {img = nil, x = 460, y = 384, scale = 4, bobTimer = 0, bobX = 0, bobY = 0, shootTimer = 0, coolDown = 0.25, ammo = 400}
+local pistol = {img = nil, x = 460, y = 384, scale = 4, bobTimer = 0, bobX = 0, bobY = 0, shootTimer = 0, coolDown = 0.25, flashTimer = 0, flashDuration = 0.20, flashScale = 16, ammo = 400}
 
 function pistol.load()
   pistol.img = love.graphics.newImage("sprites/guns/pistol.png")
   pistol.img:setFilter("nearest", "nearest")
+
+  pistol.flashImg = love.graphics.newImage("sprites/muzzle_flash.png")
+  pistol.flashImg:setFilter("nearest", "nearest")
 end
 
 function pistol.shoot(px, py, angle, bullet)
   if pistol.shootTimer <= 0 and pistol.ammo > 0 then
     pistol.shootTimer = pistol.coolDown
+    pistol.flashTimer = pistol.flashDuration
+    pistol.flashScale = 12 * (math.random(90, 115) / 100)
     pistol.ammo = pistol.ammo - 1
 
     local spawnX = px + math.cos(angle) * 14
@@ -29,10 +34,11 @@ function pistol.update(dt, isMoving)
   end
 
   if pistol.shootTimer > 0 then
-    pistol.shootTimer = pistol.shootTimer - dt
-    if pistol.shootTimer < 0 then
-      pistol.shootTimer = 0
-    end
+    pistol.shootTimer = math.max(0, pistol.shootTimer - dt)
+  end
+
+  if pistol.flashTimer > 0 then
+    pistol.flashTimer = math.max(0, pistol.flashTimer - dt)
   end
 end
 
@@ -47,8 +53,21 @@ function pistol.draw()
   local drawX = pistol.x + pistol.bobX + (kick * 0.5) + (imgW * pistol.scale)
   local drawY = pistol.y + pistol.bobY - (kick * 0.4) + (imgH * pistol.scale)
 
+  if pistol.flashTimer > 0 and pistol.flashImg then
+    local flashW, flashH = pistol.flashImg:getDimensions()
+    local tipOffsetX = -imgW * pistol.scale * 0.75
+    local tipOffsetY = -imgH * pistol.scale * 0.75
+
+    local flashX = drawX + (tipOffsetX * math.cos(tilt) - tipOffsetY * math.sin(tilt))
+    local flashY = drawY + (tipOffsetX * math.sin(tilt) + tipOffsetY * math.cos(tilt))
+
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(pistol.flashImg, flashX, flashY, tilt, pistol.flashScale, flashScale, flashW / 2, flashH / 2)
+  end
+
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(pistol.img, drawX, drawY, tilt, pistol.scale, pistol.scale, imgW, imgH)
+
 end
 
 return pistol

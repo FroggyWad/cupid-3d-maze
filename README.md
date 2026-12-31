@@ -1,6 +1,6 @@
 # SUPERHOT 93
 
-[![SUPERHOT 93](https://cupid.hackclub.com/api/games/gp5gangqrv/thumbnail.png?v=c85ac76e96c2)](https://cupid.hackclub.com/play/gp5gangqrv)
+[![SUPERHOT 93](https://cupid.hackclub.com/api/games/gp5gangqrv/thumbnail.png?v=93a744ed7794)](https://cupid.hackclub.com/play/gp5gangqrv)
 
 Time moves when you move
 
