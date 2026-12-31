@@ -1,4 +1,4 @@
-local bullet = {img = nil, list = {}, trails = {}, speed = 420, trailLength = 220}
+local bullet = {img = nil, list = {}, trails = {}, sparks = {}, speed = 450, trailLength = 220}
 
 function bullet.load()
   bullet.img = love.graphics.newImage("sprites/bullet.png")
@@ -22,7 +22,7 @@ function bullet.update(dt, hitsWall)
     b.x = b.x + math.cos(b.angle) * moveDist
     b.y = b.y + math.sin(b.angle) * moveDist
 
-    --remove bullet if hits wall
+    -- remove bullet if hits wall
     if hitsWall({x = b.x - 2, y = b.y - 2, w = 4, h = 4}) then
       local traveled = math.sqrt((b.x - b.startX) ^ 2 + (b.y - b.startY) ^ 2)
       local actualTrail = math.min(bullet.trailLength, traveled)
@@ -37,6 +37,23 @@ function bullet.update(dt, hitsWall)
         timer = 0.25,
         maxTimer = 0.25
       })
+
+      -- sparks
+      for s = 1, 6 do
+        local sparkAngle = b.angle + math.pi + (math.random() - 0.5) * 2
+        local sparkSpeed = math.random(50, 100)
+        table.insert(bullet.sparks, {
+          x = b.x - math.cos(b.angle) * 3,
+          y = b.y - math.sin(b.angle) * 3,
+          vx = math.cos(sparkAngle) * sparkSpeed,
+          vy = math.sin(sparkAngle) * sparkSpeed,
+          z = (math.random() - 0.5) * 20,
+          vz = math.random(-100, 100),
+          timer = 0.5,
+          maxTimer = 0.5,
+        })
+      end
+
       table.remove(bullet.list, i)
     end
   end
@@ -48,9 +65,21 @@ function bullet.update(dt, hitsWall)
       table.remove(bullet.trails, i)
     end
   end
+
+  for k = #bullet.sparks, 1, -1 do
+    local s = bullet.sparks[k]
+    s.x = s.x + s.vx * dt
+    s.y = s.y + s.vy * dt
+    s.z = s.z + s.vz * dt
+    s.vz = s.vz - 150 * dt
+    s.timer = s.timer - dt
+    if s.timer <= 0 then
+      table.remove(bullet.sparks, k)
+    end
+  end
 end
 
---helper to project wx and wy(3d stuff)
+-- helper to project wx and wy(3d stuff)
 local function projectPoint(wx, wy, travelDist, angle, px, py, dirX, dirY, planeX, planeY)
   local blend = math.max(0, 1 - (travelDist / 90))
   local rightX = -math.sin(angle)
@@ -64,7 +93,7 @@ local function projectPoint(wx, wy, travelDist, angle, px, py, dirX, dirY, plane
 
   local invDet = 1.0 / (planeX * dirY - dirX * planeY)
   local transformX = invDet * (dirY * relX - dirX * relY)
-  local transformY = invDet * (-planeY * relX + planeX * relY) --adds depth infront camera
+  local transformY = invDet * (-planeY * relX + planeX * relY) -- adds depth infront camera
 
   if transformY <= 1 then
     return nil
@@ -92,15 +121,29 @@ function bullet.draw(px, py, dirX, dirY, planeX, planeY, tileSize, zBuffer)
     end
   end
 
+  for _, s in ipairs(bullet.sparks) do
+    local sx, sy, sDepth = projectPoint(s.x, s.y, 999, 0, px, py, dirX, dirY, planeX, planeY)
+    if sx and sDepth > 4 then
+      local rayIdx = math.floor(sx)
+      if rayIdx >= 0 and rayIdx < #zBuffer and sDepth < zBuffer[rayIdx] + 5 then
+        local alpha = s.timer / s.maxTimer
+        local sparkSize = math.max(2, (tileSize * 10) / sDepth)
+        local screenY = 300 - (s.z * 400 / sDepth)
+        love.graphics.setColor(0.95, 0.08, 0.08, alpha)
+        love.graphics.rectangle("fill", sx - sparkSize / 2, screenY - sparkSize / 2, sparkSize, sparkSize)
+      end
+    end
+  end
+
   for _, b in ipairs(bullet.list) do
     local traveled = math.sqrt((b.x - b.startX) ^ 2 + (b.y - b.startY) ^ 2)
     local headX, headY, headDepth = projectPoint(b.x, b.y, traveled, b.angle, px, py, dirX, dirY, planeX, planeY)
 
     if headX and headDepth > 4 then
-      --check zbuffer so bullets draw in walls
+      -- check zbuffer so bullets draw in walls
       local rayIdx = math.floor(headX)
       if rayIdx >= 0 and rayIdx < #zBuffer and headDepth < zBuffer[rayIdx] then
-        --calculate trail point behind bullet
+        -- calculate trail point behind bullet
         local actualTrail = math.min(bullet.trailLength, traveled)
         local tailWorldX = b.x - math.cos(b.angle) * actualTrail
         local tailWorldY = b.y - math.sin(b.angle) * actualTrail
@@ -108,7 +151,7 @@ function bullet.draw(px, py, dirX, dirY, planeX, planeY, tileSize, zBuffer)
 
         local tailX, tailY, tailDepth = projectPoint(tailWorldX, tailWorldY, tailTraveled, b.angle, px, py, dirX, dirY, planeX, planeY)
 
-        --draw red trail
+        -- draw red trail
         if tailX and tailDepth > 4 then
           local lineThickness = math.max(1.5, math.min(5, (tileSize * 24) / headDepth))
           love.graphics.setLineWidth(lineThickness)
@@ -117,7 +160,7 @@ function bullet.draw(px, py, dirX, dirY, planeX, planeY, tileSize, zBuffer)
           love.graphics.setLineWidth(1)
         end
 
-        --draw bullet
+        -- draw bullet
         local spriteSize = (tileSize * 22) / headDepth
         local scale = spriteSize / imgW
         love.graphics.setColor(1, 1, 1)

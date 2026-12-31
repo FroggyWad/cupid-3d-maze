@@ -30,6 +30,7 @@ local floorStep = 2
 local tileSize = 64
 
 local crossHair
+local shake = 0
 
 local function collides(a , b)
   return a.x < b.x + b.w and
@@ -127,7 +128,9 @@ function love.keypressed(key, scancode, isrepeat)
   if key == "x" or key == "k" then
     local px = player.x + player.w / 2
     local py = player.y + player.h / 2
-    pistol.shoot(px, py, player.angle, bullet)
+    if pistol.shoot(px, py, player.angle, bullet) then
+      shake = 0.15
+    end
   end
 end
 
@@ -166,6 +169,12 @@ function love.load()
 end
 
 function love.draw()
+  love.graphics.push()
+  --screen shake
+  if shake > 0 then
+    love.graphics.translate(math.random(-4, 4), math.random(-4, 4))
+  end
+
   --raycasts and walls
   local px = player.x + player.w / 2
   local py = player.y + player.h / 2
@@ -179,10 +188,10 @@ function love.draw()
 
   --ceiling
   love.graphics.setColor(0.84, 0.85, 0.87)
-  love.graphics.rectangle("fill", 0, 0, 800, 300)
+  love.graphics.rectangle("fill", -10, -10, 820, 310)
   --floor
   love.graphics.setColor(0.96, 0.96, 0.97)
-  love.graphics.rectangle("fill", 0, 300, 800, 300)
+  love.graphics.rectangle("fill", -10, 300, 820, 310)
 
   local prevHitSide = nil
   local prevDist = nil
@@ -229,6 +238,7 @@ function love.draw()
   end
 
   bullet.draw(px, py, dirX, dirY, planeX, planeY, tileSize, zBuffer)
+  love.graphics.pop()
 
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(crossHair, 400 - crossHair:getWidth() / 2, 300 - crossHair:getHeight() / 2, 0)
@@ -261,6 +271,11 @@ function love.draw()
 end
 
 function love.update(dt)
+
+  if shake > 0 then
+    shake = math.max(0, shake - dt)
+  end
+
   local move = 0
   local strafe = 0
   local isStrafing = love.keyboard.isDown("z", "j")
