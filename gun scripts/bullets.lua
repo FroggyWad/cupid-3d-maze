@@ -1,8 +1,12 @@
 local bullet = {img = nil, list = {}, trails = {}, sparks = {}, speed = 450, trailLength = 220}
 
+local hit
+
 function bullet.load()
   bullet.img = love.graphics.newImage("sprites/bullet.png")
   bullet.img:setFilter("nearest", "nearest")
+
+  hit = love.audio.newSource("sfx/bullet_hit.wav", "static")
 end
 
 function bullet.spawn(x, y, angle)
@@ -53,7 +57,7 @@ function bullet.update(dt, hitsWall)
           maxTimer = 0.5,
         })
       end
-
+      hit:clone():play(hit)
       table.remove(bullet.list, i)
     end
   end

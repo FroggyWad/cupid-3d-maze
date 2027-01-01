@@ -32,6 +32,12 @@ local tileSize = 64
 local crossHair
 local shake = 0
 
+local scanlines
+
+--sounds
+local music
+local sounds = {}
+
 local function collides(a , b)
   return a.x < b.x + b.w and
     a.x + a.w > b.x and
@@ -46,6 +52,11 @@ local function hitsWall(box)
     end
   end
   return false
+end
+
+local function play(sound)
+  sound:stop()
+  sound:play()
 end
 
 local function castRay(rayAngle)
@@ -130,6 +141,7 @@ function love.keypressed(key, scancode, isrepeat)
     local py = player.y + player.h / 2
     if pistol.shoot(px, py, player.angle, bullet) then
       shake = 0.15
+      play(sounds.shoot)
     end
   end
 end
@@ -141,6 +153,23 @@ function love.load()
   wallImg = love.graphics.newImage("sprites/wallpaper.png")
 
   crossHair = love.graphics.newImage("sprites/crosshair.png")
+
+  --sounds
+  sounds.shoot = love.audio.newSource("sfx/shoot.wav", "static")
+
+  music = love.audio.newSource("sfx/ambient_sound.mp3", "stream")
+  music:setLooping(true)
+  music:setVolume(1.0)
+  music:play()
+
+  --shader
+  scanlines = love.graphics.newShader([[
+    vec4 effect(vec4 color, Image tex, vec2 uv, vec2 screen) {
+        vec4 c = Texel(tex, uv);
+        c.rgb *= 0.88 + 0.12 * sin(screen.y * 2.0);
+        return c * color;
+    }
+]])
 
   for ty = 0, 63 do
     floorPixels[ty] = {}
@@ -169,6 +198,7 @@ function love.load()
 end
 
 function love.draw()
+  love.graphics.setShader(scanlines)
   love.graphics.push()
   --screen shake
   if shake > 0 then
@@ -268,6 +298,7 @@ function love.draw()
     love.graphics.setColor(1, 0, 0)
     love.graphics.circle("fill", mx, my, 3)
   end
+  love.graphics.setShader()
 end
 
 function love.update(dt)

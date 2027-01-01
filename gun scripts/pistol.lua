@@ -1,4 +1,4 @@
-local pistol = {img = nil, x = 460, y = 384, scale = 4, bobTimer = 0, bobX = 0, bobY = 0, shootTimer = 0, coolDown = 0.25, flashTimer = 0, flashDuration = 0.20, flashScale = 16, ammo = 400}
+local pistol = {img = nil, x = 460, y = 384, scale = 4, bobTimer = 0, bobX = 0, bobY = 0, shootTimer = 0, coolDown = 1, flashTimer = 0, flashDuration = 0.20, flashScale = 16, ammo = 400}
 
 function pistol.load()
   pistol.img = love.graphics.newImage("sprites/guns/pistol.png")
