@@ -3,9 +3,13 @@ local worldGuns = {
   sprites = {}
 }
 
+local bounce
+
 function worldGuns.load()
   love.graphics.setDefaultFilter("nearest", "nearest")
   worldGuns.sprites.pistol = love.graphics.newImage("sprites/guns/throw and on ground/pistol_ground.png")
+
+  bounce = love.audio.newSource("sfx/bounce.wav", "static")
 end
 
 --spawns the gun :)
@@ -36,12 +40,14 @@ function worldGuns.update(dt, hitsWall)
       --stop if hits wall
       if hitsWall({x = nextX - 4, y = g.y - 4, w = 8, h = 8}) then
         g.vx = -g.vx * 0.5 -- bounce off of wall
+        bounce:clone():play(bounce)
       else
         g.x = nextX
       end
 
       if hitsWall({x = g.x - 4, y = nextY - 4, w = 8, h = 8}) then
         g.vy = -g.vy * 0.5
+        bounce:clone():play(bounce)
       else
         g.y = nextY
       end

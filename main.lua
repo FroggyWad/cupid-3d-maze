@@ -39,7 +39,13 @@ local scanlines
 local music
 local sounds = {}
 
+--no ammo stuff
+local noAmmoTimer = 0
+local noAmmoMax = 0.3
+
 --fonts/text
+local bigNoFont
+local bigAmmoFont
 local pickupFont
 local defaultFont
 
@@ -141,12 +147,17 @@ function love.keypressed(key, scancode, isrepeat)
     showMinimap = not showMinimap
   end
 
+  --shoot
   if key == "x" or key == "k" then
     local px = player.x + player.w / 2
     local py = player.y + player.h / 2
-    if pistol.shoot(px, py, player.angle, bullet) then
+    local result = pistol.shoot(px, py, player.angle, bullet)
+    if result == "fired" then
       shake = 0.15
       play(sounds.shoot)
+    elseif result == "empty" then
+      noAmmoTimer = noAmmoMax
+      play(sounds.no_ammo)
     end
   end
 
@@ -160,6 +171,7 @@ function love.keypressed(key, scancode, isrepeat)
       local spawnY = py + math.sin(player.angle) * 16
       worldGuns.spawn("pistol", spawnX, spawnY, player.angle, pistol.ammo, true)
       pistol.equipped = false
+      play(sounds.throw)
     else
       --grab nearby pistol
       local picked = worldGuns.tryPickup(px, py, 40)
@@ -167,6 +179,7 @@ function love.keypressed(key, scancode, isrepeat)
         pistol.equipped = true
         pistol.ammo = picked.ammo
         pistol.shootTimer = 0
+        play(sounds.grab)
       end
     end
   end
@@ -185,6 +198,9 @@ function love.load()
 
   --sounds
   sounds.shoot = love.audio.newSource("sfx/shoot.wav", "static")
+  sounds.no_ammo = love.audio.newSource("sfx/no_ammo.wav", "static")
+  sounds.throw = love.audio.newSource("sfx/throw.wav", "static")
+  sounds.grab = love.audio.newSource("sfx/grab.wav", "static")
 
   music = love.audio.newSource("sfx/ambient_sound.mp3", "stream")
   music:setLooping(true)
@@ -194,6 +210,9 @@ function love.load()
   --fonts
   defaultFont = love.graphics.getFont()
   pickupFont = love.graphics.newFont(28)
+
+  bigNoFont = love.graphics.newFont(260)
+  bigAmmoFont = love.graphics.newFont(115)
 
   --shader
   scanlines = love.graphics.newShader([[
@@ -370,12 +389,58 @@ function love.draw()
     love.graphics.setColor(1, 0, 0)
     love.graphics.circle("fill", mx, my, 3)
   end
+
+  -- NO AMMO text
+  if noAmmoTimer > 0 then
+    local alpha = (noAmmoTimer / noAmmoMax) * 0.9
+
+    -- blue bg
+    love.graphics.setColor(0.55, 0.85, 0.95, alpha * 0.35)
+    love.graphics.rectangle("fill", 0, 105, 800, 225)  -- NO box
+    love.graphics.rectangle("fill", 0, 355, 800, 120) -- AMMO box
+
+    -- glow
+    love.graphics.setFont(bigNoFont)
+    love.graphics.setColor(0.3, 0.85, 1, alpha * 0.35)
+    for ox = -4, 4, 4 do
+      for oy = -4, 4, 4 do
+        if ox ~= 0 or oy ~= 0 then
+          love.graphics.printf("NO", ox, 34 + oy, 800, "center")
+        end
+      end
+    end
+
+    love.graphics.setFont(bigAmmoFont)
+    for ox = -3, 3, 3 do
+      for oy = -3, 3, 3 do
+        if ox ~= 0 or oy ~= 0 then
+          love.graphics.printf("AMMO", ox, 347 + oy, 800, "center")
+        end
+      end
+    end
+
+    -- main white text
+    love.graphics.setFont(bigNoFont)
+    love.graphics.setColor(1, 1, 1, alpha)
+    love.graphics.printf("NO", 0, 34, 800, "center")
+
+    love.graphics.setFont(bigAmmoFont)
+    love.graphics.printf("AMMO", 0, 347, 800, "center")
+
+    love.graphics.setFont(defaultFont)
+  end
+
+
   love.graphics.setShader()
 end
 
 function love.update(dt)
   if shake > 0 then
     shake = math.max(0, shake - dt)
+  end
+
+  if noAmmoTimer > 0 then
+    noAmmoTimer = math.max(0, noAmmoTimer - dt)
   end
 
   local move = 0

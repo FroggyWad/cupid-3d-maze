@@ -13,16 +13,21 @@ function pistol.shoot(px, py, angle, bullet)
     return false
   end
 
-  if pistol.shootTimer <= 0 and pistol.ammo > 0 then
-    pistol.shootTimer = pistol.coolDown
-    pistol.flashTimer = pistol.flashDuration
-    pistol.flashScale = 12 * (math.random(90, 115) / 100)
-    pistol.ammo = pistol.ammo - 1
+  if pistol.shootTimer <= 0 then
+    if pistol.ammo > 0 then
+      pistol.shootTimer = pistol.coolDown
+      pistol.flashTimer = pistol.flashDuration
+      pistol.flashScale = 12 * (math.random(90, 115) / 100)
+      pistol.ammo = pistol.ammo - 1
 
-    local spawnX = px + math.cos(angle) * 14
-    local spawnY = py + math.sin(angle) * 14
-    bullet.spawn(spawnX, spawnY, angle)
-    return true
+      local spawnX = px + math.cos(angle) * 14
+      local spawnY = py + math.sin(angle) * 14
+      bullet.spawn(spawnX, spawnY, angle)
+      return "fired"
+    else
+      pistol.shootTimer = 1
+      return "empty"
+    end
   end
   return false
 end
