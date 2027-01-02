@@ -1,12 +1,13 @@
 --guns
 local pistol = require("gun scripts.pistol")
 local bullet = require("gun scripts.bullets")
+local worldGuns = require("gun scripts.world_guns")
 local zBuffer = {}
 
 local map = {
-  {1, 1, 1, 1, 1, 1, 1, 1},
+  {1, 1, 1, 1, 1, 1, 1, 1},--1: wall, 0:air, 2:pistol, 3:shotgun, 4:basis enemy, 5:pistol enemy, 6:shotgun enemy
   {1, 0, 1, 0, 0, 1, 0, 1},
-  {1, 0, 1, 0, 0, 1, 0, 1},
+  {1, 2, 1, 0, 0, 1, 0, 1},
   {1, 0, 0, 0, 0, 0, 0, 1},
   {1, 0, 1, 0, 0, 1, 0, 1},
   {1, 0, 0, 1, 1, 0, 0, 1},
@@ -37,6 +38,10 @@ local scanlines
 --sounds
 local music
 local sounds = {}
+
+--fonts/text
+local pickupFont
+local defaultFont
 
 local function collides(a , b)
   return a.x < b.x + b.w and
@@ -144,11 +149,35 @@ function love.keypressed(key, scancode, isrepeat)
       play(sounds.shoot)
     end
   end
+
+  if key == "l" or key == "c" then
+    local px = player.x + player.w / 2
+    local py = player.y + player.h / 2
+
+    if pistol.equipped then
+      --throw pistol
+      local spawnX = px + math.cos(player.angle) * 16
+      local spawnY = py + math.sin(player.angle) * 16
+      worldGuns.spawn("pistol", spawnX, spawnY, player.angle, pistol.ammo, true)
+      pistol.equipped = false
+    else
+      --grab nearby pistol
+      local picked = worldGuns.tryPickup(px, py, 40)
+      if picked and picked.type == "pistol" then
+        pistol.equipped = true
+        pistol.ammo = picked.ammo
+        pistol.shootTimer = 0
+      end
+    end
+  end
+
 end
 
 function love.load()
   pistol.load()
   bullet.load()
+  worldGuns.load()
+
   love.graphics.setDefaultFilter("nearest", "nearest")
   wallImg = love.graphics.newImage("sprites/wallpaper.png")
 
@@ -159,8 +188,12 @@ function love.load()
 
   music = love.audio.newSource("sfx/ambient_sound.mp3", "stream")
   music:setLooping(true)
-  music:setVolume(1.0)
+  music:setVolume(2.5)
   music:play()
+
+  --fonts
+  defaultFont = love.graphics.getFont()
+  pickupFont = love.graphics.newFont(28)
 
   --shader
   scanlines = love.graphics.newShader([[
@@ -192,6 +225,11 @@ function love.load()
           w = tileSize,
           h = tileSize
           })
+      elseif map[row][col] == 2 then
+        local gx = (col - 0.5) * tileSize
+        local gy = (row - 0.5) * tileSize
+        worldGuns.spawn("pistol", gx, gy, 0, 4, false)
+        map[row][col] = 0
       end
     end
   end
@@ -267,6 +305,7 @@ function love.draw()
     love.graphics.rectangle("fill", i * stripWidth, wallBottom - 1.5, stripWidth + 0.5, 1.5)
   end
 
+  worldGuns.draw(px, py, dirX, dirY, planeX, planeY, tileSize, zBuffer)
   bullet.draw(px, py, dirX, dirY, planeX, planeY, tileSize, zBuffer)
   love.graphics.pop()
 
@@ -274,6 +313,39 @@ function love.draw()
   love.graphics.draw(crossHair, 400 - crossHair:getWidth() / 2, 300 - crossHair:getHeight() / 2, 0)
 
   pistol.draw()
+
+  --pickup text
+  if not pistol.equipped then
+    local nearGun = worldGuns.canPickup(px, py, 40)
+    if nearGun then
+      local boxW = 150
+      local boxX = (800 - boxW) / 2
+      local boxY = 445
+      local boxH = 52
+      local textY = boxY + (boxH - pickupFont:getHeight()) / 2
+      local promptText = "PICK UP"
+
+      --
+      love.graphics.setColor(0.55, 0.85, 0.95, 0.3)
+      love.graphics.rectangle("fill", boxX, boxY, boxW, boxH)
+
+      --glow
+      love.graphics.setFont(pickupFont)
+      love.graphics.setColor(0.3, 0.85, 1, 0.4)
+      for ox = -2, 2, 2 do
+        for oy = -2, 2, 2 do
+          if ox ~= 0 or oy ~= 0 then
+            love.graphics.printf(promptText, ox, textY + oy, 800, "center")
+          end
+        end
+      end
+
+      --text
+      love.graphics.setColor(1, 1, 1, 0.95)
+      love.graphics.printf(promptText, 0, textY, 800, "center")
+      love.graphics.setFont(defaultFont)
+    end
+  end
 
   if showMinimap == true then
     local miniScale =  0.25
@@ -302,7 +374,6 @@ function love.draw()
 end
 
 function love.update(dt)
-
   if shake > 0 then
     shake = math.max(0, shake - dt)
   end
@@ -363,5 +434,6 @@ function love.update(dt)
   pistol.update(dt, isMoving)
 
   bullet.update(dt, hitsWall)
+  worldGuns.update(dt, hitsWall)
 end
 

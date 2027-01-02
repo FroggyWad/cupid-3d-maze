@@ -1,4 +1,4 @@
-local pistol = {img = nil, x = 460, y = 384, scale = 4, bobTimer = 0, bobX = 0, bobY = 0, shootTimer = 0, coolDown = 1, flashTimer = 0, flashDuration = 0.20, flashScale = 16, ammo = 400}
+local pistol = {equipped = false, img = nil, x = 460, y = 384, scale = 4, bobTimer = 0, bobX = 0, bobY = 0, shootTimer = 0, coolDown = 1, flashTimer = 0, flashDuration = 0.20, flashScale = 16, ammo = 4}
 
 function pistol.load()
   pistol.img = love.graphics.newImage("sprites/guns/pistol.png")
@@ -9,6 +9,10 @@ function pistol.load()
 end
 
 function pistol.shoot(px, py, angle, bullet)
+  if not pistol.equipped then
+    return false
+  end
+
   if pistol.shootTimer <= 0 and pistol.ammo > 0 then
     pistol.shootTimer = pistol.coolDown
     pistol.flashTimer = pistol.flashDuration
@@ -24,6 +28,10 @@ function pistol.shoot(px, py, angle, bullet)
 end
 
 function pistol.update(dt, isMoving)
+  if not pistol.equipped then
+    return
+  end
+
   if isMoving then
     pistol.bobTimer = pistol.bobTimer + dt * 9
     pistol.bobX = math.cos(pistol.bobTimer) * 8
@@ -43,7 +51,9 @@ function pistol.update(dt, isMoving)
 end
 
 function pistol.draw()
-  if not pistol.img then return end
+  if not pistol.img or not pistol.equipped then
+    return
+  end
 
   local imgW, imgH = pistol.img:getDimensions()
   local recoilProgress = pistol.shootTimer / pistol.coolDown
